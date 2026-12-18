@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>암기 두더지</title>
+<meta name="claude:search" content="외울 단어를 직접 넣고 두더지 잡기로 복습하는 암기 게임. 단어장, 낱말카드, 객관식 두더지, 주관식 황금 두더지, 간격 반복 복습, 초성 힌트가 있다. 밤의 정원 분위기의 모바일 게임.">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* 레이아웃: 한 손 세로 화면. 밤의 정원 위에 문제 팻말과 2×3 두더지 굴 */
+:root{
+  --night:#0f2420; --panel:#17332d; --line:#2b5248; --cream:#f6eeda; --muted:#a9c2b4;
+  --gold:#f2c14e; --leaf:#7fd29a; --berry:#ff7d72; --soil:#6b4630; --soil-d:#2c1a11; --ink:#2a2118;
+  --display:'Jua','Apple SD Gothic Neo',sans-serif; --body:'IBM Plex Sans KR','Apple SD Gothic Neo',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(120% 60% at 50% 0,#1f4a3f,var(--night) 70%) fixed var(--night);color:var(--cream);font:16px/1.5 var(--body);min-height:100vh}
+main{max-width:460px;margin:0 auto;padding-block:18px 40px;padding-inline:16px;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3,.disp{font-family:var(--display);font-weight:400;letter-spacing:.01em}
+h1{font-size:40px;color:var(--gold);line-height:1.1}
+h2{font-size:24px;overflow-wrap:anywhere}
+h3{font-size:19px}
+p.sub,.sub{color:var(--muted);font-size:14px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:11px 14px;min-height:44px}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.primary{background:linear-gradient(#ffd873,#e9ad2f);color:var(--ink);border:0;box-shadow:0 5px 0 #8d6212;font-family:var(--display);font-size:20px}
+.ghost{background:transparent}
+.danger{color:var(--berry)}
+.panel{background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{min-width:0}
+.grow{flex:1}
+input,textarea,select{width:100%;background:#0c1d1a;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px}
+textarea{min-height:110px;resize:vertical}
+label.field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);flex:1 1 130px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;text-align:center}
+.stat b{display:block;font:24px var(--display);color:var(--gold);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.deck{display:flex;align-items:center;gap:12px;text-align:left;width:100%}
+.deck .grow{overflow-wrap:anywhere}
+.bar{height:10px;border-radius:5px;background:#0c1d1a;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),var(--gold));transition:width .3s}
+.garden{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;font-size:12px;color:var(--muted)}
+.garden b{display:block;font-size:22px;font-weight:400}
+ul{list-style:none}
+li.card{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+li.card:last-child{border:0}
+li.card div{flex:1;min-width:0;overflow-wrap:anywhere}
+li.card button{padding:6px 10px;font-size:13px;min-height:36px}
+details summary{cursor:pointer;color:var(--muted);padding:4px 0}
+details[open] summary{margin-bottom:10px}
+details>*+*{margin-top:8px}
+
+/* 게임 */
+.sign{background:linear-gradient(#f9f0d8,#e8d7ad);color:var(--ink);border-radius:18px;border:5px solid #8a5a36;box-shadow:0 8px 0 #3a2418;padding:14px;text-align:center;min-height:112px;display:flex;flex-direction:column;justify-content:center}
+.sign small{color:#6d5a3d;font-size:12px}
+.sign strong{font:400 30px/1.25 var(--display);overflow-wrap:anywhere}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.hole{position:relative;height:128px;border:0;background:none;padding:0;border-radius:18px;overflow:hidden}
+.hole:active{transform:none}
+.hole::before{content:"";position:absolute;left:8%;right:8%;bottom:4px;height:34px;border-radius:50%;background:var(--soil-d);box-shadow:0 0 0 6px var(--soil)}
+.clip{position:absolute;left:0;right:0;top:0;bottom:21px;overflow:hidden}
+.pop{position:absolute;left:0;right:0;bottom:-6px;display:flex;flex-direction:column;align-items:center;transform:translateY(112%);transition:transform .22s cubic-bezier(.2,1.5,.5,1)}
+.hole.up .pop{transform:translateY(0)}
+.pop svg{width:66px;height:60px;flex:none;margin-top:-4px}
+.tag{max-width:92%;background:var(--cream);color:var(--ink);border-radius:10px;padding:4px 9px;font-weight:600;font-size:15px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;position:relative;z-index:1}
+.hole.good .tag{background:var(--leaf)}
+.hole.bad .tag{background:var(--berry)}
+.hole.good svg{animation:bonk .35s}
+@keyframes bonk{40%{transform:scaleY(.65) translateY(14px)}}
+.feedback{min-height:28px;text-align:center;font-family:var(--display);font-size:19px}
+.float{position:fixed;pointer-events:none;font:22px var(--display);color:var(--gold);animation:rise .8s forwards;z-index:9}
+@keyframes rise{to{transform:translateY(-60px);opacity:0}}
+.gold-stage{display:flex;flex-direction:column;align-items:center;gap:10px}
+.gold-stage svg{width:130px;height:118px;filter:drop-shadow(0 0 18px #f2c14e99)}
+.flip{min-height:220px;border-radius:22px;font-size:30px;font-family:var(--display);background:linear-gradient(#f9f0d8,#e8d7ad);color:var(--ink);width:100%;overflow-wrap:anywhere}
+.flip small{display:block;font:13px var(--body);color:#6d5a3d;margin-top:14px}
+.logo svg{width:76px;height:70px}
+.big{font:56px var(--display);color:var(--gold);text-align:center}
+.warn{border-color:var(--berry);color:var(--berry)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+"use strict";
+const KEY = "amgi-mole-v1";
+const GAP = [0, 1, 3, 7, 14];                       // 단계별 다음 복습까지 일수
+const STAGE = [["🌰","씨앗"],["🌱","새싹"],["🌿","풀잎"],["🌷","꽃"],["🌳","나무"]];
+const ROUND = 10;
+const app = document.getElementById("app");
+const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const card = (f, b) => ({ id: uid(), f, b, box: 0, due: 0, wrong: 0 });
+
+/* ---------- 저장 ---------- */
+const fresh = () => ({
+  decks: [{ id: uid(), name: "예시: 영어 단어", best: 0, cards: [
+    card("apple","사과"), card("library","도서관"), card("promise","약속"), card("weather","날씨"),
+    card("borrow","빌리다"), card("healthy","건강한"), card("culture","문화"), card("protect","보호하다")] }],
+  opt: { dir: "fb", mode: "auto", speed: "normal", sound: true },
+  streak: 0, last: null, session: null, draft: {}
+});
+const valid = d => d && Array.isArray(d.decks) && d.decks.every(k => k && typeof k.id === "string" && typeof k.name === "string" && Array.isArray(k.cards) && k.cards.every(c => c && typeof c.f === "string" && typeof c.b === "string"));
+let storageOK = true, db = fresh();
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (valid(s)) db = Object.assign(fresh(), s);
+} catch (e) { storageOK = false; }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); storageOK = true; }
+  catch (e) { storageOK = false; }
+}
+save();
+
+/* ---------- 도우미 ---------- */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el[k] = v;
+    else if (k === "class") el.className = v;
+    else if (k === "value") el.value = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...kids.flat().filter(x => x != null && x !== false));
+  return el;
+}
+const btn = (text, onclick, cls, extra) => h("button", { type: "button", class: cls, onclick, ...extra }, text);
+// alert/confirm 대신 두 번 눌러 확인
+function sureBtn(text, action, cls = "ghost danger") {
+  let armed = false, t;
+  const b = btn(text, () => {
+    if (armed) return action();
+    armed = true; b.textContent = "한 번 더";
+    t = setTimeout(() => { armed = false; b.textContent = text; }, 2500);
+  }, cls);
+  return b;
+}
+let timers = [], loop = null;
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+function show(...kids) {
+  timers.forEach(clearTimeout); timers = []; clearInterval(loop); loop = null;
+  document.onkeydown = null;
+  app.replaceChildren(...kids.flat().filter(Boolean));
+  scrollTo(0, 0);
+}
+
+const MOLE = (gold) => {
+  const t = document.createElement("template");
+  const body = gold ? "#e8b23a" : "#8b6046", nose = "#ff8f8a";
+  t.innerHTML = `<svg viewBox="0 0 100 90" aria-hidden="true">
+  <path d="M12 90V46C12 18 29 6 50 6s38 12 38 40v44z" fill="${body}"/>
+  <ellipse cx="50" cy="62" rx="27" ry="23" fill="${gold ? "#ffe6a3" : "#c59a78"}"/>
+  <circle cx="34" cy="35" r="5" fill="#1d120c"/><circle cx="66" cy="35" r="5" fill="#1d120c"/>
+  <circle cx="35.5" cy="33.5" r="1.6" fill="#fff"/><circle cx="67.5" cy="33.5" r="1.6" fill="#fff"/>
+  <ellipse cx="50" cy="48" rx="10" ry="7" fill="${nose}"/>
+  <path d="M38 53H20M39 58l-17 6M62 53h18M61 58l17 6" stroke="#3b2417" stroke-width="1.6" fill="none"/>
+  <rect x="44" y="57" width="12" height="9" rx="2" fill="#fff"/><path d="M50 57v9" stroke="#bbb"/>
+  <ellipse cx="17" cy="78" rx="12" ry="8" fill="${nose}"/><ellipse cx="83" cy="78" rx="12" ry="8" fill="${nose}"/></svg>`;
+  return t.content.firstChild;
+};
+
+let ac;
+function beep(kind) {
+  if (!db.opt.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    ac.resume();
+    const notes = { good: [660, 990], bad: [220, 150], pop: [420], win: [523, 659, 784, 1047] }[kind];
+    notes.forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .09;
+      o.type = kind === "bad" ? "sawtooth" : "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(kind === "pop" ? .04 : .12, t); g.gain.exponentialRampToValueAtTime(.001, t + .16);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .17);
+    });
+  } catch (e) {}
+}
+
+const norm = s => s.normalize("NFC").toLowerCase().replace(/[\s.!?~'"’()\-]/g, "");
+const isRight = (typed, answer) => {
+  const t = norm(typed);
+  return !!t && [answer, ...answer.split(/[,\/;·]/)].some(a => norm(a) === t);
+};
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+function hintOf(s) {
+  if (/[가-힣]/.test(s)) return "초성: " + [...s].map(ch => {
+    const c = ch.charCodeAt(0) - 0xac00;
+    return c >= 0 && c < 11172 ? CHO[c / 588 | 0] : ch;
+  }).join("");
+  return "첫 글자: " + [...s].map((ch, i) => i === 0 || ch === " " ? ch : "_").join(" ");
+}
+const ripe = k => k.cards.filter(c => c.due <= today()).length;
+const mastery = k => k.cards.length ? Math.round(k.cards.reduce((s, c) => s + c.box, 0) / (k.cards.length * 4) * 100) : 0;
+const deckOf = id => db.decks.find(k => k.id === id);
+const streakNow = () => db.last != null && today() - db.last <= 1 ? db.streak : 0;
+
+/* ---------- 홈 ---------- */
+function home() {
+  const s = db.session, sd = s && deckOf(s.deckId);
+  const name = h("input", { id: "newDeck", maxlength: 30, placeholder: "새 단어장 이름 (예: 국어 사자성어)", value: db.draft.deck || "", oninput: e => { db.draft.deck = e.target.value; save(); } });
+  const code = h("textarea", { id: "backup", placeholder: "백업 코드를 여기에 붙여넣고 '불러오기'", "aria-label": "백업 코드" });
+  const msg = h("p", { class: "sub", "aria-live": "polite" });
+  show(
+    h("header", { class: "row" },
+      h("div", { class: "grow" }, h("h1", {}, "암기 두더지"), h("p", { class: "sub" }, "튀어나온 정답을 잡으면 기억이 자라요")),
+      h("div", { class: "logo" }, MOLE(false))),
+    !storageOK && h("p", { class: "panel warn" }, "이 화면에서는 저장이 안 돼요. 크롬이나 사파리에서 열거나 백업 코드를 보관해 주세요."),
+    h("div", { class: "stats" },
+      stat(streakNow() + "일", "연속 학습"),
+      stat(db.decks.reduce((n, k) => n + ripe(k), 0), "오늘 복습할 카드"),
+      stat(db.decks.reduce((n, k) => n + k.cards.filter(c => c.box >= 3).length, 0), "꽃 핀 카드")),
+    sd && s.queue.length > 0 && btn(`이어서 하기: ${sd.name} (${s.cleared}/${s.total})`, play, "primary"),
+    h("h2", {}, "내 단어장"),
+    db.decks.map(k => btn([
+      h("div", { class: "grow" }, h("h3", {}, k.name),
+        h("p", { class: "sub" }, `카드 ${k.cards.length}장 · 복습 ${ripe(k)}장 · 최고 ${k.best || 0}점`),
+        h("div", { class: "bar", title: "암기 정도" }, h("i", { style: `width:${mastery(k)}%` }))),
+      h("span", { class: "disp" }, mastery(k) + "%")], () => deck(k.id), "deck")),
+    h("form", { class: "panel", onsubmit: e => {
+      e.preventDefault();
+      const v = name.value.trim(); if (!v) return name.focus();
+      const k = { id: uid(), name: v, best: 0, cards: [] };
+      db.decks.push(k); db.draft.deck = ""; save(); deck(k.id);
+    } }, name, h("button", { class: "primary" }, "단어장 만들기")),
+    h("details", { class: "panel" }, h("summary", {}, "백업과 옮기기"),
+      h("p", { class: "sub" }, "다른 기기로 옮기거나 혹시 지워질 때를 대비해 코드를 메모장에 보관하세요."),
+      code,
+      h("div", { class: "row" },
+        btn("백업 코드 복사", () => {
+          code.value = JSON.stringify({ decks: db.decks });
+          const fail = () => { code.select(); msg.textContent = "코드를 길게 눌러 직접 복사해 주세요."; };
+          navigator.clipboard ? navigator.clipboard.writeText(code.value).then(() => msg.textContent = "복사했어요.", fail) : fail();
+        }),
+        btn("불러오기", () => {
+          try {
+            const d = JSON.parse(code.value);
+            if (!valid(d)) throw 0;
+            let n = 0;
+            d.decks.forEach(k => {
+              if (deckOf(k.id)) return;
+              k.cards.forEach(c => { c.id = String(c.id || uid()); c.box = Math.min(4, Math.max(0, c.box | 0)); c.due = +c.due || 0; c.wrong = +c.wrong || 0; });
+              k.best = +k.best || 0; db.decks.push(k); n++;
+            });
+            save(); home();
+          } catch (e) { msg.textContent = "코드가 올바르지 않아요. 전체를 빠짐없이 붙여넣어 주세요."; }
+        })),
+      msg));
+}
+const stat = (v, label) => h("div", { class: "stat" }, h("b", {}, String(v)), h("span", {}, label));
+
+/* ---------- 단어장 ---------- */
+function deck(id, editId) {
+  const k = deckOf(id); if (!k) return home();
+  const editing = k.cards.find(c => c.id === editId);
+  const d = db.draft;
+  const input = (key, ph, val) => h("input", { id: key, placeholder: ph, "aria-label": ph, maxlength: 60, autocomplete: "off",
+    value: editing ? val : d[id + key] || "", oninput: e => { if (!editing) { d[id + key] = e.target.value; save(); } } });
+  const f = input("front", "문제 (예: apple)", editing?.f);
+  const b = input("back", "정답 (예: 사과)", editing?.b);
+  const bulk = h("textarea", { id: "bulk", placeholder: "한 줄에 하나씩\nbanana - 바나나\n임진왜란 : 1592년", value: d[id + "bulk"] || "", "aria-label": "여러 개 한 번에 넣기", oninput: e => { d[id + "bulk"] = e.target.value; save(); } });
+  const bulkMsg = h("p", { class: "sub", "aria-live": "polite" });
+  const sel = (key, label, list) => h("label", { class: "field" }, label,
+    h("select", { id: "opt-" + key, onchange: e => { db.opt[key] = e.target.value; save(); } },
+      list.map(([v, t]) => h("option", { value: v, selected: db.opt[key] === v }, t))));
+  const playable = new Set(k.cards.map(c => norm(c.b))).size >= 2 && new Set(k.cards.map(c => norm(c.f))).size >= 2;
+
+  show(
+    h("div", { class: "row" }, btn("← 처음으로", home, "ghost"), h("span", { class: "grow" }),
+      sureBtn("단어장 삭제", () => { db.decks = db.decks.filter(x => x !== k); if (db.session?.deckId === id) db.session = null; save(); home(); })),
+    h("h2", {}, k.name),
+    h("div", { class: "panel" },
+      h("div", { class: "garden" }, STAGE.map(([icon, n], i) => h("div", {}, h("b", {}, icon), `${n} ${k.cards.filter(c => c.box === i).length}`))),
+      h("p", { class: "sub" }, "맞히면 하루에 한 단계씩 자라고, 틀리면 다시 어려져요.")),
+    h("div", { class: "panel" },
+      h("div", { class: "row" },
+        sel("dir", "문제 방향", [["fb","문제 → 정답"],["bf","정답 → 문제"],["mix","섞기"]]),
+        sel("mode", "답하는 방식", [["auto","자동 (익숙하면 쓰기)"],["pick","두더지 고르기"],["type","직접 쓰기"]]),
+        sel("speed", "속도", [["slow","느긋 (제한 없음)"],["normal","보통 (10초)"],["fast","빠름 (6초)"]])),
+      btn("두더지 잡기 시작", () => start(k), "primary", { disabled: !playable }),
+      !playable && h("p", { class: "sub" }, "서로 다른 카드가 2장 이상 있어야 시작할 수 있어요."),
+      h("div", { class: "row" },
+        btn("먼저 외우기", () => study(k), "grow", { disabled: !k.cards.length }),
+        btn(db.opt.sound ? "🔊 소리 켬" : "🔇 소리 끔", () => { db.opt.sound = !db.opt.sound; save(); deck(id, editId); }))),
+    h("form", { class: "panel", onsubmit: e => {
+      e.preventDefault();
+      const x = f.value.trim(), y = b.value.trim();
+      if (!x) return f.focus(); if (!y) return b.focus();
+      if (editing) Object.assign(editing, { f: x, b: y });
+      else { k.cards.unshift(card(x, y)); d[id + "front"] = d[id + "back"] = ""; }
+      save(); deck(id); document.getElementById("front").focus();
+    } }, h("h3", {}, editing ? "카드 고치기" : "카드 넣기"), f, b,
+      h("div", { class: "row" }, h("button", { class: "primary grow" }, editing ? "고친 내용 저장" : "넣기"), editing && btn("취소", () => deck(id)))),
+    h("details", { class: "panel", open: !!d[id + "bulk"] }, h("summary", {}, "여러 개 한 번에 넣기"), bulk,
+      btn("모두 넣기", () => {
+        const left = []; let n = 0;
+        bulk.value.split("\n").forEach(line => {
+          if (!line.trim()) return;
+          const m = line.match(/^(.+?)(?:\t| - | – | : |\s*[:=]\s*)(.+)$/);
+          if (m && m[1].trim() && m[2].trim()) { k.cards.push(card(m[1].trim(), m[2].trim())); n++; } else left.push(line);
+        });
+        d[id + "bulk"] = left.join("\n"); save();
+        if (left.length) { bulk.value = d[id + "bulk"]; bulkMsg.textContent = `${n}장 넣었어요. 남은 줄은 '문제 - 정답' 모양으로 고쳐 주세요.`; }
+        else deck(id);
+      }), bulkMsg),
+    k.cards.length > 0 && h("ul", { class: "panel" }, k.cards.map(c => h("li", { class: "card" },
+      h("span", { title: STAGE[c.box][1] }, STAGE[c.box][0]),
+      h("div", {}, h("strong", {}, c.f), h("p", { class: "sub" }, c.b)),
+      btn("고치기", () => { deck(id, c.id); document.getElementById("front").scrollIntoView({ block: "center" }); }),
+      sureBtn("삭제", () => { k.cards = k.cards.filter(x => x !== c); save(); deck(id); })))));
+}
+
+/* ---------- 먼저 외우기 ---------- */
+function study(k) {
+  let queue = shuffle([...k.cards]), back = false;
+  const total = queue.length;
+  const draw = () => {
+    if (!queue.length) return show(
+      h("div", { class: "big" }, "다 봤어요"),
+      h("p", { class: "sub", style: "text-align:center" }, "기억이 생생할 때 바로 게임으로 확인해 보세요."),
+      btn("두더지 잡기 시작", () => start(k), "primary", { disabled: total < 2 }),
+      btn("단어장으로", () => deck(k.id)));
+    const c = queue[0], rev = db.opt.dir === "bf";
+    const flip = () => { back = !back; draw(); };
+    show(
+      h("div", { class: "row" }, btn("← 단어장", () => deck(k.id), "ghost"), h("span", { class: "grow" }), h("span", { class: "sub" }, `남은 카드 ${queue.length}장`)),
+      btn([(back !== rev) ? c.b : c.f, h("small", {}, back ? "다시 누르면 앞면" : "답을 떠올린 뒤 눌러서 뒤집기")], flip, "flip"),
+      back && h("div", { class: "row" },
+        btn("아직 헷갈려요", () => { queue.push(queue.shift()); back = false; draw(); }, "grow danger"),
+        btn("외웠어요", () => { queue.shift(); back = false; draw(); }, "grow primary")));
+  };
+  draw();
+}
+
+/* ---------- 게임 ---------- */
+// 복습일이 된 카드, 약한 카드, 자주 틀린 카드부터
+function start(k, onlyIds) {
+  const pool = onlyIds ? k.cards.filter(c => onlyIds.includes(c.id)) : k.cards;
+  const picked = shuffle([...pool]).sort((a, b) =>
+    (a.due > today()) - (b.due > today()) || a.box - b.box || b.wrong - a.wrong).slice(0, ROUND);
+  db.session = { deckId: k.id, total: picked.length, cleared: 0, score: 0, combo: 0, maxCombo: 0, tries: 0, hits: 0, missed: [],
+    queue: shuffle(picked).map(c => ({ id: c.id, rev: db.opt.dir === "bf" || (db.opt.dir === "mix" && Math.random() < .5) })) };
+  beep("pop"); save(); play();
+}
+
+function play() {
+  const s = db.session; if (!s) return home();
+  const k = deckOf(s.deckId); if (!k) { db.session = null; save(); return home(); }
+  s.queue = s.queue.filter(q => k.cards.some(c => c.id === q.id));
+  s.total = s.cleared + s.queue.length;
+  if (!s.queue.length) return result(k);
+
+  const q = s.queue[0], c = k.cards.find(x => x.id === q.id);
+  const ask = q.rev ? c.b : c.f, answer = q.rev ? c.f : c.b;
+  const others = [...new Map(k.cards.map(x => q.rev ? x.f : x.b).filter(t => norm(t) !== norm(answer)).map(t => [norm(t), t])).values()];
+  const typing = db.opt.mode === "type" || (db.opt.mode === "auto" && c.box >= 2 && !s.missed.includes(c.id)) || !others.length;
+  let locked = false, usedHint = false;
+
+  const feedback = h("div", { class: "feedback", "aria-live": "assertive" });
+  const after = h("div", { class: "row" });
+  const timeBar = h("i", { style: "width:100%" });
+  const head = [
+    h("div", { class: "row" }, btn("← 잠시 멈춤", () => deck(k.id), "ghost"), h("span", { class: "grow" }),
+      h("span", { class: "disp" }, `${s.score}점`), s.combo > 1 && h("span", { class: "disp", style: "color:var(--gold)" }, `${s.combo}콤보`)),
+    h("div", { class: "bar", title: "진행" }, h("i", { style: `width:${s.cleared / s.total * 100}%` })),
+    h("div", { class: "sign" }, h("small", {}, `${typing ? "황금 두더지: 직접 써 보세요" : "맞는 두더지를 잡으세요"} · ${s.cleared}/${s.total}`), h("strong", {}, ask))];
+
+  function finish(ok, el) {
+    if (locked) return; locked = true;
+    clearInterval(loop);
+    s.tries++;
+    s.queue.shift();
+    if (ok) {
+      s.hits++; s.combo++; s.cleared++;
+      s.maxCombo = Math.max(s.maxCombo, s.combo);
+      const gain = (typing ? 150 : 100) + Math.min(s.combo - 1, 10) * 10 - (usedHint ? 50 : 0);
+      s.score += gain;
+      if (!s.missed.includes(c.id) && c.due <= today()) { c.box = Math.min(4, c.box + 1); c.due = today() + GAP[c.box]; }
+      feedback.textContent = s.combo >= 3 ? `${s.combo}연속 정답!` : "정답!";
+      feedback.style.color = "var(--leaf)";
+      if (el) { const r = el.getBoundingClientRect(); const fx = h("span", { class: "float", style: `left:${r.left + r.width / 2 - 20}px;top:${r.top + 20}px` }, "+" + gain); document.body.append(fx); setTimeout(() => fx.remove(), 800); }
+    } else {
+      s.combo = 0; c.wrong++; c.box = Math.max(0, c.box - 2); c.due = today();
+      if (!s.missed.includes(c.id)) s.missed.push(c.id);
+      s.queue.splice(Math.min(2, s.queue.length), 0, q);   // 조금 뒤에 다시 나옴
+      feedback.textContent = `정답은 "${answer}"`;
+      feedback.style.color = "var(--berry)";
+    }
+    beep(ok ? "good" : "bad");
+    if (db.last !== today()) { db.streak = db.last === today() - 1 ? db.streak + 1 : 1; db.last = today(); }
+    save();
+    if (ok) later(play, 750);
+    else after.append(btn("확인했어요, 계속", play, "primary grow"));
+    return true;
+  }
+
+  if (typing) {
+    const inp = h("input", { id: "answer", placeholder: "정답 입력", "aria-label": "정답 입력", autocomplete: "off", autocapitalize: "off" });
+    const hint = h("p", { class: "sub", "aria-live": "polite" });
+    const submit = e => {
+      e.preventDefault();
+      if (locked || !inp.value.trim()) return;
+      const before = { box: c.box, due: c.due, wrong: c.wrong, combo: s.combo, missed: s.missed.includes(c.id) };
+      const ok = isRight(inp.value, answer);
+      finish(ok, inp);
+      inp.disabled = true;
+      // 뜻은 같은데 표현이 다른 경우
+      if (!ok) after.append(btn("내 답도 맞아요", () => {
+        Object.assign(c, { box: before.box, due: before.due, wrong: before.wrong });
+        s.combo = before.combo;
+        const i = s.queue.indexOf(q); if (i >= 0) s.queue.splice(i, 1);
+        if (!before.missed) s.missed = s.missed.filter(x => x !== c.id);
+        s.tries--; s.queue.unshift(q); after.replaceChildren(); locked = false; finish(true);
+      }));
+    };
+    show(head,
+      h("form", { class: "gold-stage", onsubmit: submit }, MOLE(true), inp, hint,
+        h("div", { class: "row", style: "width:100%" },
+          btn("힌트 (−50점)", e => { usedHint = true; hint.textContent = hintOf(answer); e.target.disabled = true; inp.focus(); }),
+          btn("모르겠어요", () => { if (!locked) { finish(false); inp.disabled = true; } }),
+          h("button", { class: "primary grow" }, "잡기"))),
+      feedback, after);
+    inp.focus();
+    return;
+  }
+
+  const choices = shuffle([answer, ...shuffle(others).slice(0, 3)]);
+  const spots = shuffle([0,1,2,3,4,5]).slice(0, choices.length);
+  let n = 0, right;
+  const holes = [0,1,2,3,4,5].map(i => {
+    const j = spots.indexOf(i);
+    if (j < 0) return h("div", { class: "hole", "aria-hidden": "true" });
+    const text = choices[j], num = ++n;
+    const el = btn(h("div", { class: "clip" }, h("div", { class: "pop" }, h("span", { class: "tag" }, text), MOLE(false))), () => {
+      if (locked) return;
+      const ok = text === answer;
+      el.classList.add(ok ? "good" : "bad");
+      if (!ok) right.classList.add("good");
+      holes.forEach(x => { if (x !== el && x !== right) x.classList.remove("up"); });
+      finish(ok, el);
+    }, "hole", { "data-num": num, "aria-label": text });
+    if (text === answer) right = el;
+    return el;
+  });
+  const total = { slow: 0, normal: 10, fast: 6 }[db.opt.speed];
+  show(head, total > 0 && h("div", { class: "bar", title: "남은 시간" }, timeBar), h("div", { class: "field-grid" }, holes), feedback, after);
+  // show()가 타이머를 지우므로 두더지는 여기서 올림
+  holes.filter(el => el.tagName === "BUTTON").forEach((el, j) => later(() => el.classList.add("up"), 120 + j * 90));
+  document.onkeydown = e => { if (!e.repeat) holes.find(x => x.dataset.num === e.key)?.click(); };
+  if (total) {
+    let left = total * 1000;
+    loop = setInterval(() => {
+      if (document.hidden || locked) return;
+      left -= 100; timeBar.style.width = Math.max(0, left / (total * 10)) + "%";
+      if (left <= 0) { right.classList.add("good"); finish(false); }
+    }, 100);
+  }
+}
+
+function result(k) {
+  const s = db.session;
+  const record = s.score > (k.best || 0);
+  if (record) k.best = s.score;
+  db.session = null; save(); beep("win");
+  const acc = s.tries ? Math.round(s.hits / s.tries * 100) : 0;
+  const missed = k.cards.filter(c => s.missed.includes(c.id));
+  show(
+    h("h2", { style: "text-align:center" }, record ? "새 최고 기록!" : "이번 판 완료"),
+    h("div", { class: "big" }, `${s.score}점`),
+    h("div", { class: "stats" }, stat(acc + "%", "정확도"), stat(s.maxCombo, "최고 콤보"), stat(s.total, "잡은 카드")),
+    missed.length ? h("div", { class: "panel" }, h("h3", {}, "한 번 더 볼 카드"),
+      h("ul", {}, missed.map(c => h("li", { class: "card" }, h("div", {}, h("strong", {}, c.f), h("p", { class: "sub" }, c.b))))),
+      btn("틀린 것만 다시 잡기", () => start(k, s.missed), "primary"))
+    : h("p", { class: "panel" }, "한 번도 안 틀렸어요. 내일 다시 오면 꽃이 더 자라요."),
+    btn("한 판 더", () => start(k), missed.length ? "" : "primary"),
+    btn("단어장으로", () => deck(k.id), "ghost"));
+}
+
+home();
+</script>
+</body>
+</html>
